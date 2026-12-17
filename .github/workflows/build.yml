@@ -202,4 +202,4 @@ jobs:
           cat SHA256SUMS
           gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
-            --notes "GNU toolchain for Renesas RX (GCC 14.2, binutils 2.44, newlib 4.4.0, GDB 16.2 with Python), built from the GNURX $(echo "$GITHUB_REF_NAME" | cut -d- -f2) sources that Renesas publishes at https://llvm-gcc-renesas.com/rx/rx-latest-source-code/. The source tarballs used for the build are attached (GPL). This is an independent build, not a Renesas or CyberThor product. Renesas's own prebuilt toolchain and support are at https://llvm-gcc-renesas.com."
+            --notes "GNU toolchain for RX (GCC 14.2, binutils 2.44, newlib 4.4.0, GDB 16.2 with Python), built from the GNURX $(echo "$GITHUB_REF_NAME" | cut -d- -f2) sources published at https://llvm-gcc-renesas.com/rx/rx-latest-source-code/. The source tarballs used for the build are attached (GPL). This is an independent build from those public sources, not affiliated with, endorsed by or supported by the publishers of the GNURX toolchain."

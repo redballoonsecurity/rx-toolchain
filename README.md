@@ -1,11 +1,10 @@
-# GNU toolchain for Renesas RX (GNURX), built from source
+# GNU toolchain for RX (GNURX), built from source
 
-This repo builds the GNU toolchain for Renesas RX from the
-[GNURX sources that Renesas publishes](https://llvm-gcc-renesas.com/rx/rx-latest-source-code/)
+This repo builds the GNU toolchain for the RX microcontroller architecture
+from the [published GNURX sources](https://llvm-gcc-renesas.com/rx/rx-latest-source-code/)
 and publishes the result as GitHub releases.
 
-This is an independent build, not a Renesas product. Renesas's
-own prebuilt toolchain and support are at <https://llvm-gcc-renesas.com>.
+This is an independent build, not a Renesas product.
 
 ## What's in a release
 
@@ -13,21 +12,21 @@ own prebuilt toolchain and support are at <https://llvm-gcc-renesas.com>.
 | --- | --- |
 | `gcc-14.2.0.202607-gnurx-elf-x86_64-linux.tar.xz` | toolchain for x86-64 Linux hosts |
 | `gcc-14.2.0.202607-gnurx-elf-aarch64-linux.tar.xz` | toolchain for arm64 Linux hosts |
-| `binutils.tar.gz`, `gcc.tar.gz`, `newlib.tar.gz`, `gdb.tar.gz` | the Renesas GNURX 14.2.0.202607 sources |
+| `binutils.tar.gz`, `gcc.tar.gz`, `newlib.tar.gz`, `gdb.tar.gz` | the GNURX 14.2.0.202607 sources |
 | `gmp-*`, `mpfr-*`, `mpc-*`, `isl-*` | GCC's prerequisite libraries, built into the compiler |
 | `SHA256SUMS` | checksums of all of the above |
 
 The toolchain contains:
 
 - binutils 2.44, GCC 14.2 (C and C++, with LTO) and newlib 4.4.0, configured
-  with the same options as Renesas's binary (`rx-elf-gcc -v`);
-- the same 104 multilibs as Renesas's binary, including RXv2, RXv3 and the
+  with the same options as the prebuilt GNURX toolchain (`rx-elf-gcc -v`);
+- the same 104 multilibs as the prebuilt GNURX toolchain, including RXv2, RXv3 and the
   RXv3 double-precision FPU (`-misa=v3 -mdfpu -m64bit-doubles`), in little- and
   big-endian (`-mbig-endian-data`) variants;
 - newlib-nano (`--specs=nano.specs`), the simulator specs (`--specs=sim.specs`
   or `-msim`) and the RX simulator `rx-elf-run`;
-- the Renesas fork of GDB 16.2 (`rx-elf-gdb`) **with Python support** and the
-  TUI. The Renesas fork handles big-endian RX code in target memory and knows
+- the GNURX fork of GDB 16.2 (`rx-elf-gdb`) **with Python support** and the
+  TUI. The GNURX fork handles big-endian RX code in target memory and knows
   the RXv2/RXv3 registers, which upstream GDB doesn't.
 
 The archive extracts to `gcc-14.2.0.202607-gnurx-elf/`. It was built for
@@ -37,7 +36,7 @@ anywhere.
 ## Host requirements
 
 Built on Debian bookworm. It needs glibc 2.35 or later (the newest symbol
-version its executables use), the same as Renesas's binary. The compiler and
+version its executables use), the same as the prebuilt GNURX toolchain. The compiler and
 binutils need only the C/C++ runtime. `rx-elf-gdb` also needs these Debian
 packages:
 
@@ -80,22 +79,24 @@ docker run --rm -e OUT_OWNER="$(id -u):$(id -g)" \
   from scratch.
 
 The build runs [`scripts/check.sh`](scripts/check.sh) on the result. It checks
-that the multilib list matches Renesas's (`reference/multilib.txt`), builds C
+that the multilib list matches the prebuilt GNURX toolchain's
+(`reference/multilib.txt`), builds C
 and C++ programs for several multilibs with newlib and newlib-nano, runs them
 on `rx-elf-run`, and checks that GDB has Python.
 
-`check.sh` also runs against any installed toolchain, including Renesas's own:
-`scripts/check.sh /path/to/toolchain`. (Renesas's GDB fails the Python check.)
+`check.sh` also runs against any installed toolchain, including the prebuilt
+GNURX toolchain: `scripts/check.sh /path/to/toolchain`. (The prebuilt GDB
+fails the Python check.)
 
 ## Sources
 
-[`sources.txt`](sources.txt) lists every download with its SHA-256. Renesas
-reuses file names across releases and publishes no checksums, so the pinned
-hashes are what detects a changed file. The Renesas archives have no top-level
-directory.
+[`sources.txt`](sources.txt) lists every download with its SHA-256. The
+publisher reuses file names across releases and publishes no checksums, so the
+pinned hashes are what detects a changed file. The source archives have no
+top-level directory.
 
-To move to a newer Renesas release, update `sources.txt` and `VERSION` in
-`build.sh`, regenerate `reference/multilib.txt` from Renesas's binary
+To move to a newer GNURX release, update `sources.txt` and `VERSION` in
+`build.sh`, regenerate `reference/multilib.txt` from the prebuilt toolchain
 (`rx-elf-gcc -print-multi-lib`) if the multilibs changed, and check the GCC
 prerequisite versions in `gcc/contrib/download_prerequisites`.
 

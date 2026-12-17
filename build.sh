@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the GNU toolchain for Renesas RX (GNURX) from Renesas's public sources.
+# Build the GNU toolchain for RX (GNURX) from the published GNURX sources.
 #
 # Produces, in $OUT_DIR:
 #   gcc-<VERSION>-gnurx-elf-<arch>-linux.tar.xz   the toolchain
@@ -14,8 +14,8 @@
 # libraries, and GDB (with Python) with the RX simulator. Then packaging and
 # scripts/check.sh.
 #
-# The target libraries are built to match Renesas's prebuilt toolchain object
-# for object (scripts/compare-renesas.sh checks this): same flags, same source
+# The target libraries are built to match the prebuilt GNURX toolchain object
+# for object (scripts/compare-prebuilt.sh checks this): same flags, same source
 # paths, same stripping.
 #
 # usage: build.sh              the whole build, then package and check
@@ -44,17 +44,17 @@ CACHE=${CACHE:-/cache}      # optional: reused source downloads
 OUT_DIR=${OUT_DIR:-/out}
 SRC=$WORK/src
 BUILD=$WORK/build
-# GCC and newlib are built from the same source paths as Renesas's build
+# GCC and newlib are built from the same source paths as the prebuilt build
 # (`rx-elf-gcc -v` shows them). The paths end up in the target libraries, in
 # __FILE__ strings such as assert() messages, so this keeps them identical.
-RENESAS_ROOT=/builds/compiler_dev/gcc-rx
-REPOS=$RENESAS_ROOT/build_scripts/../repos
+GNURX_BUILD_ROOT=/builds/compiler_dev/gcc-rx
+REPOS=$GNURX_BUILD_ROOT/build_scripts/../repos
 GCC_SRC=$REPOS/gcc
 NEWLIB_SRC=$REPOS/newlib-cygwin
 NANO_PREFIX=$BUILD/nano-install
 STAMPS=$BUILD/.stamps
 
-# Flags for the target libraries, the ones Renesas used (no -g: their
+# Flags for the target libraries, the ones the prebuilt build used (no -g: its
 # libraries have no debug info). newlib and libgloss, full and nano, are
 # size-optimized with per-function sections; libgcc and libstdc++ use GCC's
 # default -O2 (libstdc++ adds per-function sections itself).
@@ -95,9 +95,9 @@ fetch_sources() {
 
 extract_sources() {
     log "Extracting sources"
-    # The Renesas archives have no top-level directory.
+    # The source archives have no top-level directory.
     local t dir
-    mkdir -p "$RENESAS_ROOT/build_scripts" "$RENESAS_ROOT/repos"
+    mkdir -p "$GNURX_BUILD_ROOT/build_scripts" "$GNURX_BUILD_ROOT/repos"
     for t in binutils gcc newlib gdb; do
         case $t in
             gcc) dir=$GCC_SRC ;;
@@ -161,14 +161,14 @@ build_newlib() {
 
 build_newlib_full() {
     log "newlib"
-    # Matches the Renesas newlib.h (only _WANT_IO_LONG_LONG is non-default).
+    # Matches the prebuilt newlib.h (only _WANT_IO_LONG_LONG is non-default).
     build_newlib "$BUILD/newlib" "$PREFIX" "$NEWLIB_FLAGS" \
         --enable-newlib-io-long-long
 }
 
 build_newlib_nano() {
     log "newlib-nano"
-    # Matches the Renesas include/newlib-nano/newlib.h.
+    # Matches the prebuilt include/newlib-nano/newlib.h.
     build_newlib "$BUILD/newlib-nano" "$NANO_PREFIX" "$NEWLIB_FLAGS" \
         --enable-newlib-io-long-long \
         --enable-newlib-reent-small \
@@ -186,7 +186,7 @@ configure_gcc() {
     shift 2
     rm -rf "$dir"
     mkdir -p "$dir" && cd "$dir"
-    # The options from the Renesas binary's `rx-elf-gcc -v`, plus --disable-nls.
+    # The options from the prebuilt toolchain's `rx-elf-gcc -v`, plus --disable-nls.
     CFLAGS_FOR_TARGET="$GCC_TARGET_FLAGS" CXXFLAGS_FOR_TARGET="$GCC_TARGET_FLAGS" \
     "$GCC_SRC/configure" --target=$TARGET --prefix="$prefix" \
         --with-pkgversion="$PKGVERSION" \
@@ -206,7 +206,7 @@ build_gcc_final() {
 }
 
 # libstdc++ built against the newlib-nano headers, for libstdc++_nano.a.
-# Renesas's differs from the regular libstdc++.a in ios_init.o, whose stack
+# The prebuilt one differs from the regular libstdc++.a in ios_init.o, whose stack
 # frame depends on the size of newlib's FILE. GCC finds the nano headers and
 # libraries because they are installed under its prefix.
 build_libstdcxx_nano() {
@@ -237,7 +237,7 @@ install_nano_libs() {
     done_with "$NANO_PREFIX"
 }
 
-# GDB uses the Renesas fork's big-endian code fixes and RXv2/RXv3 registers.
+# GDB uses the GNURX fork's big-endian code fixes and RXv2/RXv3 registers.
 # The tarball is a combined binutils-gdb tree; only GDB and the simulator
 # (rx-elf-run) are built from it.
 build_gdb() {
@@ -257,7 +257,7 @@ build_gdb() {
     done_with "$BUILD/gdb"
 }
 
-# Renesas's target libraries keep only the symbols that linking needs (no
+# The prebuilt target libraries keep only the symbols that linking needs (no
 # file or section symbols), as `strip --strip-unneeded` leaves them.
 #
 # newlib installs libg.a as a hard link to libc.a. strip rewrites a file with
@@ -280,8 +280,8 @@ install_notices() {
        "$GCC_SRC/COPYING3.LIB" "$GCC_SRC/COPYING.RUNTIME" "$doc/"
     cp "$NEWLIB_SRC/COPYING.NEWLIB" "$NEWLIB_SRC/COPYING.LIBGLOSS" "$doc/"
     cat > "$doc/README" <<EOF
-GNU toolchain for Renesas RX, version $VERSION, built from the GNURX sources
-that Renesas publishes at https://llvm-gcc-renesas.com/rx/rx-latest-source-code/
+GNU toolchain for RX, version $VERSION, built from the GNURX sources
+published at https://llvm-gcc-renesas.com/rx/rx-latest-source-code/
 (binutils 2.44, GCC 14.2, newlib 4.4.0, GDB 16.2).
 
 The complete corresponding source code is attached to the release that this
@@ -290,8 +290,8 @@ the GCC runtime libraries are covered by the GCC Runtime Library Exception
 (COPYING.RUNTIME); newlib and libgloss are under the licenses in
 COPYING.NEWLIB and COPYING.LIBGLOSS.
 
-This is an independent build, not a Renesas or CyberThor product. Renesas's
-own prebuilt toolchain and support are at https://llvm-gcc-renesas.com.
+This is an independent build from those public sources. It isn't affiliated
+with, endorsed by or supported by the publishers of the GNURX toolchain.
 EOF
 }
 

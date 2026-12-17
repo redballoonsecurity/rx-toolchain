@@ -21,12 +21,12 @@ fail() { printf 'FAIL  %s\n' "$*"; failures=$((failures + 1)); }
 "$T-ld" --version | head -1
 "$T-gdb" --version | head -1
 
-# 1. Same multilibs as the Renesas binary (104 entries, including the
+# 1. Same multilibs as the prebuilt GNURX toolchain (104 entries, including the
 #    big-endian RXv3 double-precision FPU ones).
 if diff -u "$REFERENCE" <("$T-gcc" -print-multi-lib) > "$TMP/multilib.diff"; then
-    pass "multilib list matches the Renesas toolchain ($(wc -l < "$REFERENCE") entries)"
+    pass "multilib list matches the prebuilt GNURX toolchain ($(wc -l < "$REFERENCE") entries)"
 else
-    fail "multilib list differs from the Renesas toolchain:"
+    fail "multilib list differs from the prebuilt GNURX toolchain:"
     cat "$TMP/multilib.diff"
 fi
 
